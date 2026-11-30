@@ -33,6 +33,8 @@
   .next { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-left: 3px solid var(--accent); }
   .next .rule { font-size: 17px; font-weight: 600; margin: 2px 0 6px; }
   .next code { background: var(--accent-soft); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .go { margin-top: 10px; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; min-width: 230px; font: inherit; font-weight: 600; cursor: pointer; }
+  .go:hover { filter: brightness(1.08); }
   .skill { display: grid; grid-template-columns: 110px 1fr 52px; gap: 10px; align-items: center; margin: 10px 0; }
   .skill .name { font-weight: 600; font-size: 14px; }
   .bar { position: relative; height: 10px; background: var(--track); border-radius: 5px; }
@@ -177,7 +179,14 @@ function render({ runs, scenarios, source }) {
       <div class="rule">${esc(RULES[weakest || "Discovery"])}</div>
       <div class="tag">${lastTake ? "Last takeaway: " + esc(lastTake.takeaway) : ""}</div>
     </div>
-    <div>${nextScen ? `<div class="tag">Unplayed scenario</div><code>${esc(nextScen.id)}</code><div class="tag">${esc(nextScen.title)}</div>` : '<div class="tag">All scenarios played. Replay the lowest score.</div>'}</div>`;
+    <div>${nextScen ? `<div class="tag">Unplayed scenario</div><code>${esc(nextScen.id)}</code><div class="tag">${esc(nextScen.title)}</div>
+      <button class="go" id="copyStart" data-tip="Paste into a fresh Claude Code session">Copy start prompt</button>` : '<div class="tag">All scenarios played. Replay the lowest score.</div>'}</div>`;
+  const btn = document.getElementById("copyStart");
+  if (btn) btn.addEventListener("click", () => {
+    const prompt = `Run the agent-proposal-dialogue drill, scenario ${nextScen.id}. Today's focus: ${weakest}. Grade it, then log it with web/add_run.py.`;
+    navigator.clipboard.writeText(prompt).then(() => { btn.textContent = "Copied. Paste in Claude Code"; setTimeout(() => btn.textContent = "Copy start prompt", 2500); },
+      err => { btn.textContent = "Copy failed: " + err.message; });
+  });
 
   // Trend chart
   const svg = document.getElementById("trend");
