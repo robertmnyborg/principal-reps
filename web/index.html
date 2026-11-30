@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Principal Reps: progress</title>
+<style>
+  :root {
+    --bg: #fafaf9; --card: #ffffff; --ink: #1c1917; --muted: #57534e; --line: #e7e5e4;
+    --track: #eeedeb; --accent: #2563eb; --accent-soft: #dbe6fd; --gold: #a16207;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212; --card: #1c1c1c; --ink: #ece9e6; --muted: #a8a29e; --line: #2e2e2e;
+      --track: #2a2a2a; --accent: #6b9cf7; --accent-soft: #1e2b47; --gold: #e0b44c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .level { display: flex; gap: 18px; align-items: center; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .xp { width: 180px; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .xp i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .next { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-left: 3px solid var(--accent); }
+  .next .rule { font-size: 17px; font-weight: 600; margin: 2px 0 6px; }
+  .next code { background: var(--accent-soft); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .skill { display: grid; grid-template-columns: 110px 1fr 52px; gap: 10px; align-items: center; margin: 10px 0; }
+  .skill .name { font-weight: 600; font-size: 14px; }
+  .bar { position: relative; height: 10px; background: var(--track); border-radius: 5px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 5px; }
+  .bar .last { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--ink); border-radius: 1px; }
+  .skill .pct { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .tag { font-size: 11px; color: var(--muted); }
+  .weakest { color: var(--gold); font-weight: 600; font-size: 11px; margin-left: 6px; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  .tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); padding: 6px 9px;
+    border-radius: 6px; font-size: 12px; opacity: 0; transition: opacity .08s; max-width: 260px; }
+  .runs { grid-column: 1 / -1; }
+  .run { display: grid; grid-template-columns: 1fr 64px; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .run:first-of-type { border-top: 0; }
+  .run .score { text-align: right; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .run .meta { font-size: 12px; color: var(--muted); }
+  .run .detail { grid-column: 1 / -1; display: none; font-size: 14px; }
+  .run.open .detail { display: block; }
+  .parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+  .parts div { font-size: 12px; color: var(--muted); }
+  .parts .bar { height: 6px; margin-top: 4px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+  .badge.off { color: var(--muted); border-style: dashed; }
+  .badge.on { border-color: var(--accent); background: var(--accent-soft); }
+  .src { font-size: 11px; color: var(--muted); margin-top: 24px; }
+  table.data { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.data td, table.data th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+  details summary { cursor: pointer; font-size: 12px; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Principal Reps</h1>
+      <div class="tag" id="subtitle"></div>
+    </div>
+    <div class="level">
+      <div class="stat"><b id="lvl"></b><span>level</span><div class="xp"><i id="xpbar"></i></div><span id="xptext"></span></div>
+      <div class="stat"><b id="streak"></b><span>day streak</span></div>
+      <div class="stat"><b id="best"></b><span>best score</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card next" id="next"></section>
+
+    <section class="card">
+      <h2>Score by run</h2>
+      <svg id="trend" width="100%" height="220" role="img" aria-label="Score per run, 0 to 1"></svg>
+      <details><summary>Table view</summary><table class="data" id="trendTable"></table></details>
+    </section>
+
+    <section class="card">
+      <h2>Skills (average share of points earned)</h2>
+      <div id="skills"></div>
+      <div class="tag">Black tick = your latest run.</div>
+    </section>
+
+    <section class="card runs">
+      <h2>Badges</h2>
+      <div class="badges" id="badges"></div>
+    </section>
+
+    <section class="card runs">
+      <h2>Runs</h2>
+      <div id="runs"></div>
+    </section>
+  </div>
+  <div class="src" id="src"></div>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const SKILL_OF = { discovery: "Discovery", efficiency: "Efficiency", call: "The call",
+  "trade-off": "Judgment", fit: "Judgment", strategy: "Judgment", users: "Judgment", pains: "Judgment", solution: "Judgment" };
+const SKILLS = ["Discovery", "Efficiency", "Judgment", "The call"];
+const RULES = {
+  "Discovery": "Size the problem first: who the players are, what changed and when, what it costs.",
+  "Efficiency": "Reach the sizing fact and the root cause within your first 6 questions.",
+  "Judgment": "Weigh the fix at the source against the workaround, and name what you stop doing and who it upsets.",
+  "The call": "State every stage as mechanism, owner and date. Gate one-way moves with a test. Set a review date, a number and a trigger."
+};
+const STRONG = 0.8;
+const tip = document.getElementById("tip");
+const pct = x => Math.round(x * 100) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function skillShares(run) {
+  const acc = {};
+  for (const [part, [got, max]] of Object.entries(run.parts || {})) {
+    const s = SKILL_OF[part]; if (!s) continue;
+    acc[s] = acc[s] || [0, 0]; acc[s][0] += got; acc[s][1] += max;
+  }
+  return Object.fromEntries(Object.entries(acc).map(([s, [g, m]]) => [s, g / m]));
+}
+
+function streak(runs) {
+  const days = new Set(runs.map(r => r.date));
+  let d = new Date(); let n = 0;
+  const key = x => x.toISOString().slice(0, 10);
+  if (!days.has(key(d))) d.setDate(d.getDate() - 1);
+  while (days.has(key(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function render({ runs, scenarios, source }) {
+  const xp = runs.reduce((a, r) => a + Math.round(r.score * 100), 0);
+  const per = 150, lvl = Math.floor(xp / per) + 1, into = xp % per;
+  document.getElementById("lvl").textContent = lvl;
+  document.getElementById("xpbar").style.width = (into / per * 100) + "%";
+  document.getElementById("xptext").textContent = `${into} / ${per} XP to level ${lvl + 1}`;
+  document.getElementById("streak").textContent = streak(runs);
+  document.getElementById("best").textContent = runs.length ? Math.max(...runs.map(r => r.score)).toFixed(2) : "-";
+  document.getElementById("subtitle").textContent = `${runs.length} graded runs. Strong bar: ${STRONG.toFixed(2)}.`;
+  document.getElementById("src").textContent = `Data: ${source}`;
+
+  // Skills
+  const shares = runs.map(skillShares);
+  const avg = {}, last = shares[shares.length - 1] || {};
+  for (const s of SKILLS) {
+    const v = shares.map(x => x[s]).filter(x => x !== undefined);
+    avg[s] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+  const ranked = SKILLS.filter(s => avg[s] !== null).sort((a, b) => avg[a] - avg[b]);
+  const weakest = ranked[0];
+  document.getElementById("skills").innerHTML = ranked.map(s => `
+    <div class="skill" data-tip="${esc(s)}: average ${pct(avg[s])}, latest ${last[s] !== undefined ? pct(last[s]) : "n/a"}">
+      <div class="name">${esc(s)}${s === weakest ? '<span class="weakest">weakest</span>' : ""}</div>
+      <div class="bar"><i style="width:${avg[s] * 100}%"></i>${last[s] !== undefined ? `<span class="last" style="left:calc(${last[s] * 100}% - 1px)"></span>` : ""}</div>
+      <div class="pct">${pct(avg[s])}</div>
+    </div>`).join("");
+
+  // Next rep
+  const played = new Set(runs.map(r => r.scenario));
+  const nextScen = scenarios.find(s => !played.has(s.id));
+  const lastTake = [...runs].reverse().find(r => r.takeaway);
+  document.getElementById("next").innerHTML = `
+    <div>
+      <h2>Next rep: train ${esc(weakest || "Discovery")}</h2>
+      <div class="rule">${esc(RULES[weakest || "Discovery"])}</div>
+      <div class="tag">${lastTake ? "Last takeaway: " + esc(lastTake.takeaway) : ""}</div>
+    </div>
+    <div>${nextScen ? `<div class="tag">Unplayed scenario</div><code>${esc(nextScen.id)}</code><div class="tag">${esc(nextScen.title)}</div>` : '<div class="tag">All scenarios played. Replay the lowest score.</div>'}</div>`;
+
+  // Trend chart
+  const svg = document.getElementById("trend");
+  const W = svg.clientWidth || 460, H = 220, L = 34, R = 12, T = 12, B = 30;
+  const x = i => L + (runs.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (runs.length - 1));
+  const y = v => T + (1 - v) * (H - T - B);
+  let g = "";
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(STRONG)}" y2="${y(STRONG)}" stroke="var(--gold)" stroke-dasharray="4 4"/><text x="${W - R}" y="${y(STRONG) - 5}" text-anchor="end" style="fill:var(--gold)">strong ${STRONG}</text>`;
+  if (runs.length > 1) g += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${runs.map((r, i) => `${x(i)},${y(r.score)}`).join(" ")}"/>`;
+  runs.forEach((r, i) => {
+    g += `<circle cx="${x(i)}" cy="${y(r.score)}" r="5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`;
+    g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${esc(r.scenario.slice(0, 2))}</text>`;
+    g += `<circle cx="${x(i)}" cy="${y(r.score)}" r="16" fill="transparent" data-tip="${esc(r.title)}: ${r.score.toFixed(2)} (${esc(r.type)})"/>`;
+  });
+  svg.innerHTML = g;
+  document.getElementById("trendTable").innerHTML = "<tr><th>Run</th><th>Type</th><th>Score</th></tr>" +
+    runs.map(r => `<tr><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${r.score.toFixed(2)}</td></tr>`).join("");
+
+  // Badges
+  const any = f => runs.some(f);
+  const full = (r, part) => Object.entries(r.parts || {}).some(([p, [gt, mx]]) => SKILL_OF[p] === part && gt >= mx - 1e-9);
+  const badges = [
+    ["First graded run", runs.length > 0, "Finish one run"],
+    ["Full discovery", any(r => full(r, "Discovery")), "Unlock every core fact in one run"],
+    ["Fast start", any(r => full(r, "Efficiency")), "Reach the two key facts in 6 questions"],
+    ["Staged call", any(r => Object.entries(r.parts || {}).some(([p, [gt, mx]]) => p === "call" && gt >= 0.8 * mx)), "Earn 80% of the call points"],
+    ["Every type", new Set(runs.map(r => r.type)).size >= 3, "Run diagnosis, product sense and strategy"],
+    ["Principal bar", any(r => r.score >= STRONG), `Score ${STRONG} or higher`],
+  ];
+  document.getElementById("badges").innerHTML = badges.map(([n, on, how]) =>
+    `<span class="badge ${on ? "on" : "off"}" data-tip="${esc(on ? "Earned" : "To earn: " + how)}">${esc(n)}</span>`).join("");
+
+  // Runs
+  document.getElementById("runs").innerHTML = [...runs].reverse().map(r => `
+    <div class="run" tabindex="0">
+      <div><b>${esc(r.title)}</b><div class="meta">${esc(r.date)} · ${esc(r.type)} · judges ${r.judges ? Object.values(r.judges).map(v => v.toFixed(2)).join(" / ") : ""}</div></div>
+      <div class="score">${r.score.toFixed(2)}</div>
+      <div class="detail">
+        <div class="parts">${Object.entries(r.parts || {}).map(([p, [gt, mx]]) => `<div data-tip="${esc(p)}: ${gt.toFixed(2)} of ${mx}">${esc(p)} ${gt.toFixed(2)}/${mx}<div class="bar"><i style="width:${gt / mx * 100}%"></i></div></div>`).join("")}</div>
+        <div><b>Takeaway:</b> ${esc(r.takeaway || "")}</div>
+        <div class="meta">Unlocked ${(r.unlocked || []).join(", ") || "none"} · missed ${(r.missed || []).join(", ") || "none"}</div>
+      </div>
+    </div>`).join("");
+  document.querySelectorAll(".run").forEach(el => {
+    const t = () => el.classList.toggle("open");
+    el.addEventListener("click", t);
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } });
+  });
+  document.querySelector(".run")?.classList.add("open");
+}
+
+// Tooltips: first waits, later ones show at once while scanning.
+let warm = false, timer, cool;
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-tip]"); if (!el) return;
+  clearTimeout(timer); clearTimeout(cool);
+  const show = () => { tip.textContent = el.dataset.tip; tip.style.opacity = 1; warm = true; };
+  warm ? show() : (timer = setTimeout(show, 500));
+});
+document.addEventListener("mouseout", e => {
+  if (!e.target.closest("[data-tip]")) return;
+  clearTimeout(timer); tip.style.opacity = 0; cool = setTimeout(() => warm = false, 600);
+});
+document.addEventListener("mousemove", e => { tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 12 + "px"; });
+
+fetch("/api/data").then(r => r.json()).then(render)
+  .catch(err => { document.body.innerHTML = `<main><h1>Could not load runs</h1><p>${esc(err)}</p><p>Start the page with <code>python3 web/serve.py</code>.</p></main>`; });
+</script>
+</body>
+</html>

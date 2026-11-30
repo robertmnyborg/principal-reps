@@ -6,3 +6,4 @@ targets/
 __pycache__/
 CONTEXT.md
 .claude-verified
+web/*.png
