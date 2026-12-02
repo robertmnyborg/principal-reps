@@ -53,6 +53,10 @@ from a Senior one. A 2 means the beat was present. A 3 means it would survive a 
 senior interviewer. Early sessions are mostly 1s and 2s. That is the
 point.
 
+## It's working if
+
+Your weakest dimension's average in `report` climbs from one week to the next, and in a real interview you say the five beats without reaching for them.
+
 ## It is built to retire itself
 
 The kill condition is every dimension averaging 2.0 or better across your last fifteen
