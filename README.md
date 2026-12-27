@@ -3,8 +3,8 @@
 Timed interview reps that train the Principal-level answer pattern until it is automatic.
 
 Fifteen to twenty minutes a day. You get one question, ninety seconds, and one attempt.
-You answer out loud. You get a score on seven dimensions and at most five lines of
-feedback. That is the whole loop.
+You answer out loud and score yourself. You get the coach's score on seven dimensions and
+the one weakest part, retry that part for 45 seconds, then see the sentence you missed.
 
 ## The pattern being trained
 
@@ -38,12 +38,15 @@ Then say `/principal-reps` and answer questions.
 | Mode | What it does |
 |---|---|
 | `rep` | One timed question, immediate feedback |
-| `set 5` | Five reps back to back, no coaching until the end |
+| `set 5` | Five mixed reps back to back. You name each question's type; no coaching until the end |
 | `weakness` | Only questions loading your failing dimensions |
 | `pattern` | The five beats alone, thirty seconds, ten in a row |
+| `pattern retrieval` | Ten questions, ten seconds each: which of your own stories answers this? |
+| `pushback` | One question, then one hostile follow-up. Held or folded |
+| `ladder` | One system told in 30, 60, 90 and 240 seconds |
 | `narrative` | The four-minute "tell me about something you built" story |
 | `live` | Postmortem after a real interview |
-| `report` | Where you stand |
+| `report` | Where you stand, including the dimensions you over-rate yourself on |
 
 ## The rubric
 
