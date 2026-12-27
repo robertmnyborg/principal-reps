@@ -67,15 +67,29 @@ a session and score against it.
 2. **Feedback must be shorter than the answer.** Hard cap: five lines. Longer feedback
    trains reading instead of speaking. This is the rule most likely to be violated, and
    violating it defeats the tool.
+   **Diagnose, retry, then reveal.** Feedback comes in two messages. First: the scores and
+   the one weakest part, named without the fix ("your claim had no price on being wrong").
+   They retry that part only, in 45 seconds. Then show the one sentence that was missing
+   and say whether the retry fixed it. Log the first answer's scores; the retry goes in
+   `--retry fixed|missed`. If they say "skip", reveal and log no retry. The five-line cap
+   covers both messages together.
 3. **Answer out loud** unless the profile says otherwise. Practice in the modality of
    performance. A typed, edited answer is not a scored rep.
-4. **One question. No follow-ups inside a rep.** Multi-turn interrogation is a different
+4. **One question. No follow-ups inside a rep.** The retry in rule 2 repeats the same
+   beat, so it does not count. Multi-turn interrogation is a different
    exercise and mixing them ruins both.
 5. **Score every rep, log every rep.** An unlogged rep did not happen. Where there is no
    ledger, the log is the running table in the conversation, and it is still mandatory.
 6. **Never score generously.** A 2 means the beat was present. A 3 means it would survive
    a hostile senior interviewer. Early sessions are mostly 1s and 2s.
-7. **No domain is privileged.** Every question in the bank is answerable in the budget
+7. **Self-score before feedback.** After each rep, ask "score yourself 0-3 on each" before
+   you give any score. Log both (`--self`). A candidate who rates their Reversibility at 3
+   and scores 1 has a gap they cannot see. The self-score never moves the coach's score.
+8. **Never announce the question type.** Say only the budget and the question. An
+   interviewer will not name the domain or the skill under test, and recognizing which
+   approach fits is part of the job. Exception: the user picked the type themselves, or the
+   mode is `pattern`, `narrative` or `ladder`.
+9. **No domain is privileged.** Every question in the bank is answerable in the budget
    without domain expertise. Missing facts get named as assumptions out loud; refusing to
    answer for lack of domain knowledge is a failed rep.
 
@@ -89,12 +103,12 @@ a session and score against it.
    when one is active. Skip on a first session.
 2. Pick one question. With a target, draw from its target-specific questions and its
    weighted domains; otherwise from `references/question-bank.md` weighted per the
-   profile. State the domain and the budget. Ask it. Nothing else.
-3. Take the answer. Score the seven dimensions 0-3.
-4. Reply in at most five lines: the two weakest dimensions with the score line, the one
-   sentence they should have said and did not, nothing else.
+   profile. State the budget only (rule 8). Ask it. Nothing else.
+3. Take the answer. Ask for the self-score (rule 7). Then score the seven dimensions 0-3.
+4. Reply with the score line and the single weakest part, without the fix. Take the
+   45-second retry. Then give the one sentence they should have said, and fixed or missed.
 5. Log it:
-   `python3 $REPS log --q <id> --scores a,b,c,d,e,f,g --domain <d> --sec <n>`
+   `python3 $REPS log --q <id> --scores a,b,c,d,e,f,g --self h,i,j,k,l,m,n --domain <d> --sec <n> --retry fixed|missed`
    plus `--target <slug>` when one is active.
 
 With a target, scoring also reads its **role as the candidate would define it** and
@@ -105,8 +119,44 @@ penalises an answer that ignores the seat the candidate says they want.
 Simulates a real loop, where nobody coaches between questions. Ask, take the answer, ask
 the next. Silence in between except the next question. Default n is 5.
 
-At the end: the score table, the single weakest dimension across the set, one thing to
-fix. Log each rep individually.
+**A set is mixed unless the user names one type.** Draw from at least three sections of the
+question bank, never the same section twice in a row. Before the first question, say once:
+"Open each answer by saying what kind of question this is and how you'll attack it." Do
+not confirm or correct the call mid-set.
+
+At the end: self-scores for the set, then the score table with each question's real type
+and whether they called it right, then the single weakest answer, named without the fix.
+They retry that part once, then get the missing sentence. Log each rep individually with
+`--mode set --spotted yes|no`. A question can fit two types; mark the call right if a
+senior interviewer would accept it.
+
+### `pushback` — one hostile follow-up
+
+Rule 4 bans follow-ups inside a rep because multi-turn is a different exercise. This is
+that exercise. Ask a question from the bank (or take a narrative), budget 90 seconds, take
+the answer. Then ask one follow-up, picked to hit the answer's weakest point:
+
+| Lens | The follow-up |
+|---|---|
+| Skeptic | "So what? Why would anyone change behavior for that?" |
+| Engineering | "What breaks first at 10x, and who gets paged?" |
+| Data | "How do you know that number isn't noise or selection?" |
+| Business | "Who pays for this, and what does it cost us if you are wrong?" |
+| Competitor | "The market leader ships this next quarter. Now what?" |
+| Interruption | Cut in at 40 seconds: "Skip ahead. What's your recommendation?" |
+
+The candidate gets 45 seconds. Score the seven dimensions on the combined answer, and add
+one pass/fail: **held or folded.** Folding means abandoning the claim without new evidence,
+or hedging it into nothing. Updating the claim on a new fact is a pass. Log with
+`--mode pushback --note <lens>`.
+
+### `ladder` — the same story at four lengths
+
+One system from the profile's background. Tell it at 30 seconds, then 60, then 90, then
+240, with no feedback in between. The 30-second version must still carry the tension and
+the business number; if it only describes the system, the story has no spine yet. Score
+once, on the 240-second version, plus a pass/fail per rung on "carried the tension". Log
+with `--mode ladder --q <system-slug>`. Run it before `narrative` on a system never told.
 
 ### `weakness` — spaced repetition
 
@@ -134,6 +184,12 @@ Continue until the user scores 2 or better twice consecutively on each.
 No domain content. Give a one-line scenario and require only the five beats, in order, in
 under thirty seconds. Ten in a row. Trains the reflex, not the reasoning.
 
+**`pattern retrieval`** drills access to your own material. It needs at least 6 systems or
+stories in the profile's background. Ask ten questions, 10 seconds each: name the system
+that answers it and say its opening line. Score each as hit, slow, or wrong story. A
+question type that is always slow is a hole in the background, and goes into the profile's
+weaknesses. Log the set once with `--mode retrieval --note <hits>/10`.
+
 ### `narrative` — the four-minute system story
 
 The other half of the job. "Tell me about something you built" gets four minutes, not
@@ -153,7 +209,9 @@ calling unused background.
 
 ### `live` — postmortem after a real interview
 
-Capture what was asked, what was said, how it landed. Score it with `--mode live`. These
+Capture what was asked, what was said, how it landed. Ask for the self-score first. Score
+it with `--mode live --outcome <advanced|rejected|offer|pending>`, leaving blank any
+dimension the interview did not test. These
 are the highest-value rows in the ledger, the only ones measured against a real bar.
 Update the profile's weaknesses and anti-patterns from what it exposes.
 
@@ -166,7 +224,7 @@ the schema. Keep it short; a profile that takes ten minutes to read is not a fil
 
 ### `profile analyze` — gaps against the engine
 
-The scored comparison. Report three things, ranked, as a short list rather than a report:
+The scored comparison. Report four things, ranked, as a short list rather than a report:
 
 1. **Dimension gaps** from `$REPS report`.
 2. **Coverage gaps** from `$REPS domains` and `$REPS targets`, meaning domains,
@@ -175,11 +233,17 @@ The scored comparison. Report three things, ranked, as a short list rather than 
    did not draw on. This is the judgment part, and the part a person cannot see about
    themselves.
 
-Read 1 and 2 from the script. Do not estimate a trend it did not print.
+4. **Blind spots and drift** from `$REPS calib`: dimensions the candidate over-rates by 0.5
+   or more, and, once three live interviews carry an outcome, dimensions where practice
+   scores run above real ones. Tighten scoring there. The real interviewer is the ground
+   truth, not this skill.
+
+Read 1, 2, and 4 from the script. Do not estimate a trend it did not print.
 
 ### `report` — progress
 
-Run `$REPS report`, `$REPS domains`, `$REPS targets`, and `$REPS ready`. Add
+Run `$REPS report`, `$REPS domains`, `$REPS targets`, `$REPS calib`,
+and `$REPS ready`. Add
 `--target <slug>` to scope. Read the output as printed.
 
 ---
