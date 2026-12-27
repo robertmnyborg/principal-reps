@@ -188,7 +188,8 @@ under thirty seconds. Ten in a row. Trains the reflex, not the reasoning.
 stories in the profile's background. Ask ten questions, 10 seconds each: name the system
 that answers it and say its opening line. Score each as hit, slow, or wrong story. A
 question type that is always slow is a hole in the background, and goes into the profile's
-weaknesses. Log the set once with `--mode retrieval --note <hits>/10`.
+weaknesses. Log the set once with
+`--mode retrieval --q <slug> --note <hits>/10`; it carries no 0-3 scores.
 
 ### `narrative` — the four-minute system story
 

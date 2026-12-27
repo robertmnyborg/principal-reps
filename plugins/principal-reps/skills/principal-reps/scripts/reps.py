@@ -97,16 +97,18 @@ def cmd_domains(a):
 
 
 def cmd_log(a):
-    scores = [s.strip() for s in a.scores.split(",")]
+    if not a.scores and a.mode != "retrieval":
+        sys.exit(f"need --scores: {len(DIMS)} values 0-3, in order {','.join(DIMS)}")
+    scores = [s.strip() for s in a.scores.split(",")] if a.scores else [""] * len(DIMS)
     if len(scores) != len(DIMS):
         sys.exit(f"need {len(DIMS)} scores in order {','.join(DIMS)}; got {len(scores)}")
     for s in scores:
-        if s not in {"0", "1", "2", "3"} and not (a.mode == "live" and s == ""):
+        if s not in {"0", "1", "2", "3"} and not (a.mode in ("live", "retrieval") and s == ""):
             sys.exit(f"scores must be 0-3, got {s!r} (only a live rep may leave one blank)")
-    if not any(scores):
+    if not any(scores) and a.mode != "retrieval":
         sys.exit("score at least one dimension")
     self_scores = [s.strip() for s in a.self.split(",")] if a.self else []
-    if self_scores and (len(self_scores) != len(DIMS) or any(s not in {"0", "1", "2", "3"} for s in self_scores)):
+    if self_scores and (len(self_scores) != len(DIMS) or any(s not in {"0", "1", "2", "3"} and not (a.mode == "live" and s == "") for s in self_scores)):
         sys.exit(f"--self needs {len(DIMS)} values 0-3 in the same order as --scores")
     if a.outcome and a.mode != "live":
         sys.exit("--outcome is only for --mode live")
@@ -119,8 +121,8 @@ def cmd_log(a):
         w.writerow([datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     a.mode, a.target or "", a.q, a.domain or "", a.sec or ""]
                    + scores + [",".join(self_scores), a.outcome or "", a.retry or "", a.spotted or "", a.note or ""])
-    print(f"logged rep {len(load())}: q{a.q} [{a.mode}] {a.scores}")
-    gaps = [int(s) - int(c) for s, c in zip(self_scores, scores) if c]
+    print(f"logged rep {len(load())}: q{a.q} [{a.mode}] {a.scores or a.note or ''}")
+    gaps = [int(s) - int(c) for s, c in zip(self_scores, scores) if s and c]
     if gaps:
         print(f"self minus coach: {sum(gaps) / len(gaps):+.2f} per item")
 
@@ -163,8 +165,9 @@ def cmd_report(a):
         print(f"\nmedian answer {sorted(times)[len(times)//2]}s; "
               f"{over}/{len(times)} over the 90s budget")
 
-    weakest = min(avg, key=lambda d: avg[d])
-    print(f"\nweakest: {weakest} ({avg[weakest]:.2f})")
+    if avg:
+        weakest = min(avg, key=lambda d: avg[d])
+        print(f"\nweakest: {weakest} ({avg[weakest]:.2f})")
     unscored = [d for d in DIMS if d not in avg]
     if unscored:
         print(f"never scored in this window: {', '.join(unscored)}")
@@ -200,6 +203,9 @@ def cmd_targets(a):
     print(f"{len(rows)} reps across {len(groups)} target(s)\n")
     for t, grp in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         avg = averages(grp)
+        if not avg:
+            print(f"  {t:<{width}}  {len(grp):>3} reps   weakest: --")
+            continue
         weakest = min(avg, key=lambda d: avg[d])
         print(f"  {t:<{width}}  {len(grp):>3} reps   weakest: {weakest} ({avg[weakest]:.2f})")
 
@@ -237,7 +243,7 @@ def cmd_calib(a):
     if scored:
         print(f"{'dimension':<14} {'self-coach':>10}  n")
         for i, d in enumerate(DIMS):
-            gaps = [int(r["self"].split(",")[i]) - int(r[d]) for r in scored if r.get(d)]
+            gaps = [int(r["self"].split(",")[i]) - int(r[d]) for r in scored if r.get(d) and r["self"].split(",")[i]]
             if not gaps:
                 print(f"{d:<14} {'--':>10}")
                 continue
@@ -258,7 +264,7 @@ def cmd_calib(a):
         print(f"drift check needs {LIVE_MIN} live reps with outcomes")
         return
     practice = averages([r for r in rows if r.get("mode") != "live"])
-    real = averages(live)
+    real = averages(known)
     print(f"\n{'dimension':<14} {'practice':>8} {'live':>6}")
     for d in DIMS:
         if d in practice and d in real:
@@ -273,7 +279,7 @@ def main():
 
     s = sub.add_parser("log")
     s.add_argument("--q", required=True, help="question id from the bank, or a short slug")
-    s.add_argument("--scores", required=True, help="7 values 0-3, in order: " + ",".join(DIMS))
+    s.add_argument("--scores", default=None, help="7 values 0-3, in order: " + ",".join(DIMS))
     s.add_argument("--mode", default="rep",
                    choices=["rep", "set", "pattern", "weakness", "narrative", "live",
                             "pushback", "ladder", "retrieval"])
